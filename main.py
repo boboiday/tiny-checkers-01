@@ -1,125 +1,162 @@
-import os,json,http.client
-M=100000
-T={};X=Exception
-def h(x,s,m):return ((x&~m)<<s)&~(-1<<64) if s>0 else (x&~m)>>-s
-def A(B,sd,m):
- B=list(B);p,c,k=m;u=1<<p[0];v=1<<p[-1];o=sd*2;e=2-o
- if B[o]&u:B[o]^=u;B[o+1 if k else o]|=v
- else:B[o+1]^=u|v
- B[e]&=~c;B[e+1]&=~c
- return tuple(B)
-def J(B,sd,s,g,p,c,o,v):
- bm,bk,wm,wk=B;e=(wm|wk) if sd==0 else (bm|bk);a=bm|bk|wm|wk;l=7 if sd==0 else 0;z=0
- for d in(7,9,-7,-9):
-  q=1 if d in(9,-7) else -1;f=s&7;r=s>>3
-  if not g and (sd==0)!=(d>0):continue
-  if 0<=f+2*q<8 and (r<6 if d>0 else r>1):
-   m=s+d;n=s+2*d
-   if e>>m&1 and not a>>n&1:
-    w=(not g) and (n>>3)==l;u=300 if (B[3] if sd==0 else B[1])>>m&1 else 100
-    if w:o.append((p+(n,),c|1<<m,1,v+u))
-    else:J(A(B,sd,((s,n),1<<m,0)),sd,n,g,p+(n,),c|1<<m,o,v+u)
-    z=1
- if not z and len(p)>1:o.append((p,c,0,v))
-def G(B,sd,q):
- bm,bk,wm,wk=B;n=bm if sd==0 else wm;g=bk if sd==0 else wk;e=(wm|wk) if sd==0 else (bm|bk);a=~(bm|bk|wm|wk);l=7 if sd==0 else 0;C=[];P=[]
- for s in(7,9,-7,-9):
-  mk=0x0101010101010101 if s in(7,-9) else 0x8080808080808080;w=(sd==0)==(s>0);z=(n|g) if w else g
-  if not z:continue
-  d=h(z,s,mk)&e;x=h(d,s,mk)&a
-  while x:
-   b=x&-x;t=b.bit_length()-1;o=t-2*s;u=(g>>o)&1;mid=1<<(t-s);val=300 if (B[3] if sd==0 else B[1])>>(t-s)&1 else 100
-   if (t>>3)==l and not u:C.append(((o,t),mid,1,val))
-   else:
-    D=A(B,sd,((o,t),mid,0));J(D,sd,t,u,(o,t),mid,C,val)
-   x^=b
-  if not q:
-   x=h(z,s,mk)&a
-   while x:
-    b=x&-x;t=b.bit_length()-1;o=t-s;u=(g>>o)&1;P.append(((o,t),0,(not u) and (t>>3)==l,0));x^=b
- return C if C else [] if q else P
-def V(B,sd):
- bm,bk,wm,wk=B;e=300*(bk.bit_count()-wk.bit_count())
- for r in range(8):o=r*8;e+=(100+8*r)*((bm>>o)&255).bit_count()-(156-8*r)*((wm>>o)&255).bit_count()
- e+=e*(24-(bm|bk|wm|wk).bit_count())//32
- return e if sd==0 else -e
-def O(ms,t):ms.sort(key=lambda m:-(m[3]*16+(400 if m[2] else 0)+(1e5 if t and m[0]==t else 0)))
-def Q(B,sd,a,be,pl,q):
- global N;N+=1
- if N>L:raise X
+import os,http.client,json,random
+S=[chr(97+2*(i%4)+((i//4)&1))+str(i//4+1)for i in range(32)]
+D=[]
+for i in range(32):
+ r=i//4;f=2*(i%4)+(r&1);l=[]
+ for a,b in((1,-1),(1,1),(-1,-1),(-1,1)):
+  x,y=r+a,f+b
+  if 0<=x<8 and 0<=y<8:
+   q=x*4+y//2;u,v=r+2*a,f+2*b
+   l.append((q,u*4+v//2 if 0<=u<8 and 0<=v<8 else -1))
+ D.append(l)
+M={}
+for i in range(32):
+ for a,b in D[i]:
+  if b>=0:M[(i,b)]=a
+R=random.Random(20261201)
+Q=[[R.getrandbits(64)for _ in range(5)]for _ in range(32)]
+N=0;T={};K=30000;W=100000
+def C(b,i,p,o,t):
+ s=(p-1)//2;k=p%2==0;r=i//4;f=0
+ for a,u in D[i]:
+  if u<0:continue
+  q=b[a]
+  if q and(q-1)//2!=s and b[u]==0 and(k or(s==0 and u//4>r)or(s==1 and u//4<r)):
+   f=1;b[a]=0;b[i]=0;b[u]=p
+   if not k and((s==0 and u>=28)or(s==1 and u<4)):o.append(tuple(t+[u]))
+   else:C(b,u,p,o,t+[u])
+   b[a]=q;b[i]=p;b[u]=0
+ if not f and len(t)>1:o.append(tuple(t))
+def P(b,s):
+ o=[]
+ for i,p in enumerate(b):
+  if p and(p-1)//2==s:C(b,i,p,o,[i])
+ return o
+def G(b,s):
+ c=P(b,s)
+ if c:return c
+ m=[]
+ for i,p in enumerate(b):
+  if p and(p-1)//2==s:
+   k=p%2==0;r=i//4
+   for a,u in D[i]:
+    if b[a]==0 and(k or(s==0 and a//4>r)or(s==1 and a//4<r)):m.append((i,a))
+ return m
+def A(b,m):
+ o=b[m[0]];p=o;b[m[0]]=0;c=[]
+ for a,u in zip(m,m[1:]):
+  if abs(a//4-u//4)==2:
+   d=M[(a,u)];c.append((d,b[d]));b[d]=0
+ l=m[-1]
+ if p==1 and l>=28:p=2
+ elif p==3 and l<4:p=4
+ b[l]=p
+ return o,c
+def U(b,m,o,c):
+ b[m[-1]]=0
+ for d,q in c:b[d]=q
+ b[m[0]]=o
+def F(b):
+ s=0
+ for i,p in enumerate(b):
+  if p==1:s+=100+6*(i//4)
+  elif p==2:s+=300
+  elif p==3:s-=100+6*(7-i//4)
+  elif p==4:s-=300
+ return s
+def Z(b,s):
+ h=Q[0][0] if s else 0
+ for i,p in enumerate(b):
+  if p:h^=Q[i][p]
+ return h
+class E(Exception):pass
+def O(b,ms,s,t):
+ def k(m):
+  v=0
+  if m==t:v+=100000
+  if len(m)>2 or abs(m[0]//4-m[1]//4)==2:
+   q=b[M[(m[0],m[1])]];v+=1000+(100 if q in(1,3)else 300)
+  if(s==0 and m[-1]>=28)or(s==1 and m[-1]<4):v+=500
+  return -v
+ return sorted(ms,key=k)
+def X(b,s,a,e,q,y):
+ global N
+ N+=1
+ if N>K:raise E
  if q>=40:return 0
- v=V(B,sd)
- if v>=be:return v
- if v>a:a=v
- ms=G(B,sd,1)
- if not ms:return a if G(B,sd,0) else -M+pl
- O(ms,0)
- for m in ms:
-  v=-Q(A(B,sd,m[:3]),1-sd,-be,-a,pl+1,0)
+ t=F(b)if s==0 else-F(b)
+ if t>=e:return e
+ if t>a:a=t
+ c=P(b,s)
+ if not c:
+  if not G(b,s):return-W+y
+  return a
+ for m in O(b,c,s,None):
+  o,z=A(b,m)
+  try:v=-X(b,1-s,-e,-a,0,y+1)
+  finally:U(b,m,o,z)
+  if v>=e:return e
   if v>a:a=v
-  if a>=be:break
  return a
-def S(B,sd,d,a,be,pl,q):
- global N;N+=1
- if N>L:raise X
+def Sr(b,s,d,a,e,q,y):
+ global N
+ N+=1
+ if N>K:raise E
  if q>=40:return 0
- k=tuple(B)+(sd,);e=T.get(k);t=0
- if e and e[0]>=d and (e[1]==0 or e[1]==1 and e[2]>=be or e[1]==2 and e[2]<=a):return e[2]
- if e:t=e[3]
- if d<=0:return Q(B,sd,a,be,pl,q)
- ms=G(B,sd,0)
- if not ms:return -M+pl
- O(ms,t);b=-M;u=0;o=a
- for i,m in enumerate(ms):
-  D=A(B,sd,m[:3]);n=0 if m[1] else q+1
-  if i==0:v=-S(D,1-sd,d-1,-be,-a,pl+1,n)
-  else:
-   r=1 if i>=3 and d>=3 and not m[1] else 0
-   v=-S(D,1-sd,d-1-r,-a-1,-a,pl+1,n)
-   if v>a:v=-S(D,1-sd,d-1,-be,-a,pl+1,n)
-  if v>b:b=v;u=m[0]
-  if v>a:
-   a=v
-   if a>=be:break
- T[k]=(d,2 if b<=o else 1 if b>=be else 0,b,u)
- return b
-def C(B,sd,q):
- global N,L;ms=G(B,sd,0)
- if not ms:return None,[]
+ if d<=0:return X(b,s,a,e,q,y)
+ h=Z(b,s)^q;x=T.get(h);t=None
+ if x and x[0]>=d:
+  t=x[3]
+  if x[1]==0:return x[2]
+  if x[1]==1 and x[2]>=e:return x[2]
+  if x[1]==2 and x[2]<=a:return x[2]
+ ms=G(b,s)
+ if not ms:return-W+y
+ ms=O(b,ms,s,t);v=-W;g=ms[0];f=2
+ for m in ms:
+  w=len(m)>2 or abs(m[0]//4-m[1]//4)==2
+  o,z=A(b,m)
+  try:r=-Sr(b,1-s,d-1,-e,-a,0 if w else q+1,y+1)
+  finally:U(b,m,o,z)
+  if r>v:v=r;g=m
+  if r>a:a=r;f=0
+  if a>=e:f=1;break
+ if len(T)>400000:T.clear()
+ T[h]=(d,f,v,g)
+ return v
+def H(b,s,q):
+ ms=G(b,s)
  if len(ms)==1:return ms[0],ms
- O(ms,0);b=ms[0];N=0;L=16000;T.clear()
- for d in range(12):
-  try:
-   o=b;w=-M;z=[]
-   for i,m in enumerate(ms):
-    D=A(B,sd,m[:3]);n=0 if m[1] else q+1
-    if i==0:v=-S(D,1-sd,d,-M,-w,1,n)
-    else:
-     v=-S(D,1-sd,d,-w-1,-w,1,n)
-     if v>w:v=-S(D,1-sd,d,-M,-w,1,n)
-    z.append((v,m))
-    if v>w:w=v;o=m
-   z.sort(reverse=1);ms=[m for _,m in z];b=o
-  except X:break
- return b,ms
-def main():
- ho,po=os.environ['MAKEFUN_ENV_URL'][7:].split(':')
- c=http.client.HTTPConnection(ho,int(po))
- def post(path,o):
-  c.request('POST',path,json.dumps(o),{'Content-Type':'application/json'})
-  r=c.getresponse();return r.status,json.loads(r.read())
- while 1:
-  _,g=post('/game',{})
-  if g.get('status')=='done':break
-  if g.get('status')!='your_move':continue
-  s=g['position'].split();B=[0]*4
-  for i,ch in enumerate(s[0]):
-   if ch!='.':B['bBwW'.index(ch)]|=1<<(2*i+((i//4)&1))
-  sd=0 if s[1]=='b' else 1;q=int(s[2])
-  m,ms=C(B,sd,q)
-  if not ms:post('/resign',{'game':g['game']});continue
-  for mv in ms:
-   st,_=post('/move',{'game':g['game'],'move':''.join(chr(97+(x&7))+str((x>>3)+1) for x in mv[0])})
-   if st==200:break
-  else:post('/resign',{'game':g['game']})
-main()
+ global N
+ N=0;o=O(b,ms,s,None);w=ms[0];d=1
+ try:
+  while d<40:
+   a=-W;cur=None;cv=-W
+   for m in o:
+    x=len(m)>2 or abs(m[0]//4-m[1]//4)==2
+    z,c=A(b,m)
+    try:v=-Sr(b,1-s,d-1,-W,-a,0 if x else q+1,1)
+    finally:U(b,m,z,c)
+    if v>cv:cv=v;cur=m
+    if v>a:a=v
+   w=cur;o=[w]+[m for m in o if m!=w];d+=1
+ except E:pass
+ return w,o
+def J(p,d):
+ c=http.client.HTTPConnection(Ho,Po)
+ c.request('POST',p,json.dumps(d),{'Content-Type':'application/json'})
+ r=c.getresponse();t=r.read();c.close()
+ return r.status,json.loads(t)if t else{}
+u=os.environ['MAKEFUN_ENV_URL'].split('://',1)[1].split('/',1)[0]
+Ho,Po=(u.split(':')+['80'])[:2];Po=int(Po)
+while 1:
+ _,g=J('/game',{})
+ if g.get('status')=='done':break
+ while g.get('status')=='your_move':
+  p=g['position'].split();b=[0]*32
+  for i,ch in enumerate(p[0]):b[i]='.bBwW'.find(ch)
+  s=0 if p[1]=='b'else 1;q=int(p[2]);n=g['game']
+  mv,od=H(b,s,q)
+  for m in [mv]+[x for x in od if x!=mv]:
+   st,g=J('/move',{'game':n,'move':''.join(S[x]for x in m)})
+   if st!=400:break
